@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>ToDan - Sơ Bộ Kết Cấu Dầm</title>
+<style>
+body {
+    font-family: Arial;
+    padding:20px;
+    background:#f5f5f5;
+}
+.box {
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    max-width:620px;
+    margin:auto;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+input, select, button {
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    font-size:16px;
+}
+.result {
+    margin-top:20px;
+    font-weight:bold;
+    color:#007bff;
+}
+h2 {
+    text-align:center;
+    margin-bottom:20px;
+}
+.brand {
+    font-size:22px;
+    color:#333;
+}
+.subtitle {
+    font-size:18px;
+    color:#007bff;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>
+    <span class="brand">ToDan.com</span><br>
+    <span class="subtitle">Sơ Bộ Kết Cấu Dầm</span>
+</h2>
+
+<input id="nhipL" placeholder="Nhịp L (m)" oninput="autoH()">
+<input id="nhipB" placeholder="Nhịp B (m)">
+<input id="Ht" placeholder="Chiều cao tường (m)">
+
+<select id="tuong">
+<option value="1.8">Tường đơn</option>
+<option value="2.7">Tường nằm</option>
+<option value="3.3">Tường đôi</option>
+</select>
+
+<select id="loaidam">
+<option value="1">1 nhịp</option>
+<option value="2">Nhiều nhịp</option>
+</select>
+
+<!-- THÊM MỚI: SỐ Ô SÀN -->
+<h4>Số ô sàn</h4>
+<select id="so_o">
+    <option value="1">1 ô sàn</option>
+    <option value="2">2 ô sàn</option>
+</select>
+
+<input id="H" placeholder="Chiều cao dầm (mm)">
+
+<select id="b">
+<option value="200">200</option>
+<option value="220">220</option>
+<option value="300">300</option>
+<option value="350">350</option>
+<option value="500">500</option>
+</select>
+
+<select id="Rb">
+<option value="11.5">B20</option>
+<option value="14.5">B25</option>
+<option value="17">B30</option>
+</select>
+
+<h4>Thép dưới</h4>
+<input id="n_bot" placeholder="Số thanh">
+<input id="phi_bot" placeholder="ĐK (mm)">
+
+<h4>Thép trên</h4>
+<input id="n_top" placeholder="Số thanh">
+<input id="phi_top" placeholder="ĐK (mm)">
+
+<select id="thep">
+<option value="260">CB300V</option>
+<option value="350">CB400V</option>
+</select>
+
+<button onclick="tinh()">Tính</button>
+
+<div class="result" id="kq"></div>
+
+</div>
+
+<script>
+
+// ===== làm tròn =====
+function lamTron(h){
+    let ds=[300,350,400,450,500,550,600];
+    let g=ds[0],min=Math.abs(h-ds[0]);
+    for(let i=1;i<ds.length;i++){
+        let s=Math.abs(h-ds[i]);
+        if(s<min||(s===min&&ds[i]>g)){min=s;g=ds[i];}
+    }
+    return g;
+}
+
+// ===== auto H =====
+function autoH(){
+    let arr=document.getElementById("nhipL").value.split(",").map(Number);
+    if(arr.some(isNaN)) return;
+    let Lmax=Math.max(...arr);
+    document.getElementById("H").value=lamTron(Lmax*1000/14);
+}
+
+// ===== diện tích thép =====
+function dt(phi){
+    return Math.PI*phi*phi/4;
+}
+
+// ===== tính toán =====
+function tinh(){
+
+    let arrL=document.getElementById("nhipL").value.split(",").map(Number);
+    let arrB=document.getElementById("nhipB").value.split(",").map(Number);
+
+    let Lmax=Math.max(...arrL);
+    let Bmax=Math.max(...arrB);
+
+    let tyso=Lmax/Bmax;
+
+    let H=parseFloat(document.getElementById("H").value);
+    let b=parseFloat(document.getElementById("b").value);
+    let Ht=parseFloat(document.getElementById("Ht").value);
+    let tuong=parseFloat(document.getElementById("tuong").value);
+    let loaidam=parseInt(document.getElementById("loaidam").value);
+
+    let so_o=parseInt(document.getElementById("so_o").value); // ✔ MỚI
+
+    let Rb=parseFloat(document.getElementById("Rb").value);
+    let Rs=parseFloat(document.getElementById("thep").value);
+
+    let n_bot=parseInt(document.getElementById("n_bot").value);
+    let phi_bot=parseFloat(document.getElementById("phi_bot").value);
+    let As=n_bot*dt(phi_bot);
+
+    let n_top=parseInt(document.getElementById("n_top").value);
+    let phi_top=parseFloat(document.getElementById("phi_top").value);
+    let As2=n_top*dt(phi_top);
+
+    let a=25+phi_bot/2;
+    let ap=25+phi_top/2;
+
+    let h0=H-a;
+
+    let x=(Rs*As - Rs*As2)/(Rb*b);
+    if(x<0) x=0;
+
+    let Mu=(Rb*b*x*(h0-0.5*x) + Rs*As2*(h0-ap))/1000000;
+
+    // ===== tải =====
+    let k;
+
+    if(tyso>=1 && tyso<=1.5){
+        k=3.5;
+    }else if(tyso>1.5 && tyso<=2){
+        k=2.5;
+    }else{
+        k=2;
+    }
+
+    // ✔ SỬA Ở ĐÂY: nhân số ô sàn
+    let q_san = 12 * (Bmax / k) * so_o;
+
+    let q_tuong = tuong * Ht * 1.1;
+
+    let q = q_san + q_tuong;
+
+    let M = (loaidam==1) ? q*Lmax*Lmax/8 : q*Lmax*Lmax/12;
+
+    // ===== võng =====
+    let qv = q/1.2;
+    let Lmm = Lmax*1000;
+    let E = 27500;
+    let I = b*Math.pow(H,3)/12;
+
+    let f = (loaidam==1)
+        ? 5*qv*Math.pow(Lmm,4)/(384*E*I)
+        : qv*Math.pow(Lmm,4)/(185*E*I);
+
+    let fcp = Lmm/250;
+
+    document.getElementById("kq").innerHTML=
+        "b x H: "+b+" x "+H+" mm<br><br>"+
+
+        "Mu: "+Mu.toFixed(2)+" kNm<br>"+
+        "Mmax: "+M.toFixed(2)+" kNm<br>"+
+        (Mu>=M?"✅ ĐỦ":"❌ THIẾU")+"<br><br>"+
+
+        "f = "+f.toFixed(1)+" mm<br>"+
+        "fcp = "+fcp.toFixed(1)+" mm<br>"+
+        (f<=fcp?"✅ ĐẠT":"❌ KHÔNG ĐẠT");
+}
+
+</script>
+
+</body>
+</html>
